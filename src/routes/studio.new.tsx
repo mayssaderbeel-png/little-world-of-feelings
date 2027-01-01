@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ATMOSPHERES, LANGUAGES, type Language } from "@/lib/notebook-types";
-import { splitPoem } from "@/lib/split-poem";
+import { splitPoemIntoPages } from "@/lib/split-poem";
 import { createNotebook } from "@/lib/studio.functions";
 
 export const Route = createFileRoute("/studio/new")({ component: NewNotebook });
@@ -22,7 +22,9 @@ function NewNotebook() {
   const [atmosphere, setAtmosphere] = useState(ATMOSPHERES[0]);
   const [custom, setCustom] = useState("");
   const [text, setText] = useState("");
-  const pageCount = splitPoem(text).length;
+  const [pageCount, setPageCount] = useState(1);
+  const maxPages = Math.max(1, text.replace(/\r\n?/g, "\n").split("\n").filter((line) => line.trim().length > 0).length);
+  const pagePreview = splitPoemIntoPages(text, Math.min(pageCount, maxPages));
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -31,6 +33,7 @@ function NewNotebook() {
           title,
           language,
           text,
+          pageCount: Math.min(pageCount, maxPages),
           atmosphere: atmosphere === "custom" ? custom.trim() : atmosphere,
         },
       }),
@@ -39,7 +42,7 @@ function NewNotebook() {
     },
     onError: (e) => toast.error(e.message),
   });
-  const ready = title.trim().length > 0 && text.trim().length > 0 && pageCount > 0 && !mutation.isPending;
+  const ready = title.trim().length > 0 && text.trim().length > 0 && pagePreview.length > 0 && !mutation.isPending;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -96,17 +99,36 @@ function NewNotebook() {
           <Textarea
             id="nb-text"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              const nextText = e.target.value;
+              const nextMax = Math.max(1, nextText.replace(/\r\n?/g, "\n").split("\n").filter((line) => line.trim().length > 0).length);
+              setText(nextText);
+              setPageCount((current) => Math.min(current, nextMax));
+            }}
             dir={language === "ar" ? "rtl" : "ltr"}
             lang={language}
             rows={18}
             className="font-serif text-lg leading-relaxed"
             placeholder="Paste the complete poem here. Leave an empty line between stanzas."
           />
+          <div className="grid gap-2 rounded-2xl border border-border/70 bg-background/60 p-4 sm:grid-cols-[1fr_120px] sm:items-center">
+            <div className="space-y-1">
+              <Label htmlFor="nb-page-count">How many pages should your notebook have?</Label>
+              <p className="text-sm text-muted-foreground">Your poem will be divided vertically into consecutive lines across the pages.</p>
+            </div>
+            <Input
+              id="nb-page-count"
+              type="number"
+              min={1}
+              max={maxPages}
+              value={Math.min(pageCount, maxPages)}
+              onChange={(e) => setPageCount(Math.max(1, Math.min(maxPages, Number(e.target.value) || 1)))}
+            />
+          </div>
           <p className="text-sm text-muted-foreground" data-testid="page-estimate">
-            {pageCount === 0
-              ? "Your poem will be divided into balanced pages, keeping stanzas together."
-              : `Your poem is currently estimated at ${pageCount} writing ${pageCount === 1 ? "page" : "pages"}. You can edit the text on each page next.`}
+            {pagePreview.length === 0
+              ? "Add your poem to preview the page layout."
+              : `Your notebook will have exactly ${pagePreview.length} writing ${pagePreview.length === 1 ? "page" : "pages"}. You can edit each page next.`}
           </p>
         </div>
         <Button size="lg" className="rounded-full" disabled={!ready} onClick={() => mutation.mutate()}>

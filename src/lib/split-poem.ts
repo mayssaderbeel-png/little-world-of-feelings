@@ -77,3 +77,41 @@ export function splitPoem(text: string, maxLines: number = DEFAULT_MAX_LINES): s
   }
   return best.map((page) => page.map((s) => s.join("\n")).join("\n\n"));
 }
+
+
+/**
+ * Splits a poem into the exact number of requested pages, preserving the
+ * original line order and stanza breaks. Page boundaries are vertical:
+ * each page receives a consecutive block of lines.
+ */
+export function splitPoemIntoPages(text: string, requestedPages: number): string[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const totalLines = lines.filter((line) => line.trim().length > 0).length;
+  if (totalLines === 0) return [];
+
+  const count = Math.min(totalLines, Math.max(1, Math.floor(requestedPages) || 1));
+  const pages: string[] = [];
+  let current: string[] = [];
+  let currentLines = 0;
+  let remainingLines = totalLines;
+  let remainingPages = count;
+  let target = Math.ceil(remainingLines / remainingPages);
+
+  for (const line of lines) {
+    current.push(line);
+    if (line.trim().length > 0) {
+      currentLines++;
+      remainingLines--;
+    }
+    if (currentLines >= target && remainingPages > 1) {
+      pages.push(current.join("\n"));
+      current = [];
+      currentLines = 0;
+      remainingPages--;
+      target = Math.ceil(remainingLines / remainingPages);
+    }
+  }
+
+  if (current.length > 0) pages.push(current.join("\n"));
+  return pages;
+}

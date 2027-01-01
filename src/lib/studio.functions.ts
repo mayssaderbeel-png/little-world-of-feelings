@@ -14,7 +14,7 @@ import {
   type NotebookWithPages,
   type Theme,
 } from "./notebook-types";
-import { splitPoem } from "./split-poem";
+import { splitPoemIntoPages } from "./split-poem";
 import {
   aiErrorMessage,
   assertAdmin,
@@ -123,13 +123,14 @@ export const createNotebook = createServerFn({ method: "POST" })
         title: z.string().trim().min(1).max(200),
         language,
         text: z.string().min(1).max(100000),
+        pageCount: z.number().int().min(1).max(400),
         atmosphere: z.string().max(200),
       })
       .parse(d),
   )
   .handler(async ({ data, context }): Promise<{ id: string }> => {
     await assertAdmin(context);
-    const pages = splitPoem(data.text);
+    const pages = splitPoemIntoPages(data.text, data.pageCount);
     if (pages.length === 0) throw new Error("The poem is empty");
     const { data: nb, error } = await context.supabase
       .from("notebooks")
