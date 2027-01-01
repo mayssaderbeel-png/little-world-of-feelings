@@ -11,7 +11,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   LANGUAGES,
   fontsFor,
-  type Language,
   type NotebookWithPages,
   type Theme,
 } from "@/lib/notebook-types";
