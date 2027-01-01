@@ -19,8 +19,7 @@ describe("splitPoem", () => {
   });
 
   it("never splits a stanza that fits on a page", () => {
-    const stanza = (n: number) => Array.from({ length: 6 }, (_, i) => `s${n} l${i}`).join("\n");
-    const pages = splitPoem([stanza(1), stanza(2), stanza(3), stanza(4), stanza(5)].join("\n\n"));
+    const pages = splitPoem(Array.from({ length: 5 }, (_, n) => Array.from({ length: 6 }, (_, i) => `s${n + 1} l${i}`).join("\n")).join("\n\n"));
     for (const p of pages) for (const block of p.split("\n\n")) expect(block.split("\n")).toHaveLength(6);
   });
 

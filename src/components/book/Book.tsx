@@ -79,6 +79,15 @@ export function Book({ count, renderSide, rtl, side, onSideChange, paper, keyboa
       <div ref={wrapRef} className="flex min-h-0 w-full flex-1 items-center justify-center">
         {box && pageW > 0 && (
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Turn the book page"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                forward();
+              }
+            }}
             data-testid="book"
             data-side={side}
             className="relative cursor-pointer select-none"

@@ -31,8 +31,8 @@ type Props = {
 function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read this image."));
-    reader.onerror = () => reject(new Error("Could not read this image."));
+    reader.addEventListener("load", () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read this image.")));
+    reader.addEventListener("error", () => reject(new Error("Could not read this image.")));
     reader.readAsDataURL(file);
   });
 }
@@ -227,7 +227,7 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="book-language">Language</Label>
-                <select id="book-language" value={notebook.language} onChange={(e) => update({ language: e.target.value as Language })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <select id="book-language" value={notebook.language} onChange={(e) => update({ language: LANGUAGES.find((item) => item.value === e.target.value)?.value ?? notebook.language })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                   {LANGUAGES.map((language) => <option key={language.value} value={language.value}>{language.label}</option>)}
                 </select>
               </div>
@@ -265,7 +265,7 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
             </div>
             <div className="mt-4 space-y-2">
               <Label htmlFor="book-align">Text alignment</Label>
-              <select id="book-align" value={notebook.theme.align} onChange={(e) => updateTheme({ align: e.target.value as Theme["align"] })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+              <select id="book-align" value={notebook.theme.align} onChange={(e) => updateTheme({ align: e.target.value === "start" ? "start" : "center" })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                 <option value="center">Centered</option>
                 <option value="start">Start</option>
               </select>
