@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   LANGUAGES,
+  fontsFor,
   type Language,
   type NotebookWithPages,
   type Theme,
@@ -267,6 +268,18 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
               <select id="book-align" value={notebook.theme.align} onChange={(e) => updateTheme({ align: e.target.value as Theme["align"] })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                 <option value="center">Centered</option>
                 <option value="start">Start</option>
+              </select>
+            </div>
+            <div className="mt-4 space-y-2">
+              <Label htmlFor="book-body-font">Poem font</Label>
+              <select id="book-body-font" value={notebook.theme.bodyFont} onChange={(e) => updateTheme({ bodyFont: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {fontsFor(notebook.language, "body").map(([key, font]) => <option key={key} value={key}>{font.label}</option>)}
+              </select>
+            </div>
+            <div className="mt-4 space-y-2">
+              <Label htmlFor="book-title-font">Cover title font</Label>
+              <select id="book-title-font" value={notebook.theme.titleFont} onChange={(e) => updateTheme({ titleFont: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                {fontsFor(notebook.language, "title").map(([key, font]) => <option key={key} value={key}>{font.label}</option>)}
               </select>
             </div>
           </div>
