@@ -14,6 +14,21 @@ import {
 
 export const BUCKET = "notebook-images";
 
+async function ensureImageBucket(): Promise<void> {
+  const { data: buckets, error: listError } = await supabaseAdmin.storage.listBuckets();
+  if (listError) throw new Error("Could not access image storage.");
+  if (buckets.some((bucket) => bucket.name === BUCKET)) return;
+
+  const { error: createError } = await supabaseAdmin.storage.createBucket(BUCKET, {
+    public: false,
+    fileSizeLimit: 6 * 1024 * 1024,
+    allowedMimeTypes: ["image/png", "image/jpeg", "image/webp"],
+  });
+  if (createError && !/already exists/i.test(createError.message)) {
+    throw new Error(`Could not prepare image storage: ${createError.message}`);
+  }
+}
+
 export async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }): Promise<void> {
   const { data, error } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
   if (error || data !== true) throw new Error("Forbidden: this studio is private");
