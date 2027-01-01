@@ -10,7 +10,8 @@ type Props = {
   /** paper colour shown on the back of single pages and on pages not yet loaded */
   paper: string;
   keyboard?: boolean;
-  labels?: { next: string; prev: string };\n  mode?: "auto" | "single" | "spread";
+  labels?: { next: string; prev: string };
+  mode?: "auto" | "single" | "spread";
 };
 
 const RATIO = 0.75; // page width / page height
