@@ -57,7 +57,8 @@ function ReaderMissing() {
 function Reader() {
   const { slug } = Route.useParams();
   const { data: nb } = useSuspenseQuery(notebookQuery(slug));
-  const [side, setSide] = useState(0);\n  const [bookMode, setBookMode] = useState<"auto" | "single" | "spread">("auto");
+  const [side, setSide] = useState(0);
+  const [bookMode, setBookMode] = useState<"auto" | "single" | "spread">("auto");
   const favorites = useFavorites();
   const sides = useMemo(() => (nb ? buildSides(nb) : []), [nb]);
   if (!nb) return <ReaderMissing />;
