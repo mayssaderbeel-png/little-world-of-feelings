@@ -10,12 +10,12 @@ type Props = {
   /** paper colour shown on the back of single pages and on pages not yet loaded */
   paper: string;
   keyboard?: boolean;
-  labels?: { next: string; prev: string };
+  labels?: { next: string; prev: string };\n  mode?: "auto" | "single" | "spread";
 };
 
 const RATIO = 0.75; // page width / page height
 
-export function Book({ count, renderSide, rtl, side, onSideChange, paper, keyboard = false, labels }: Props) {
+export function Book({ count, renderSide, rtl, side, onSideChange, paper, keyboard = false, labels, mode = "auto" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -31,7 +31,7 @@ export function Book({ count, renderSide, rtl, side, onSideChange, paper, keyboa
     return () => ro.disconnect();
   }, []);
 
-  const single = box ? box.w < 700 : false;
+  const single = mode === "single" || (mode === "auto" && (box ? box.w < 700 : false));
   const pageW = box ? Math.max(0, Math.floor(Math.min(single ? box.w : box.w / 2, box.h * RATIO))) : 0;
   const pageH = Math.floor(pageW / RATIO);
   const leaves = single ? count : count / 2;

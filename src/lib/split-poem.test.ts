@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitPoem } from "@/lib/split-poem";
+import { splitPoem, splitPoemIntoPages } from "@/lib/split-poem";
 
 const nonEmptyLines = (t: string) => t.split("\n").filter((l) => l.trim() !== "");
 
@@ -28,5 +28,23 @@ describe("splitPoem", () => {
     const pages = splitPoem(poem);
     expect(pages.length).toBeGreaterThanOrEqual(9);
     for (const p of pages) expect(p.split("\n").length).toBeLessThanOrEqual(14);
+  });
+});
+
+
+describe("splitPoemIntoPages", () => {
+  it("creates exactly the requested number of pages in original line order", () => {
+    const poem = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`).join("\n");
+    const pages = splitPoemIntoPages(poem, 3);
+    expect(pages).toHaveLength(3);
+    expect(pages.flatMap(nonEmptyLines)).toEqual(nonEmptyLines(poem));
+  });
+
+  it("never creates more pages than non-empty lines", () => {
+    expect(splitPoemIntoPages("one\ntwo", 10)).toHaveLength(2);
+  });
+
+  it("returns no pages for an empty poem", () => {
+    expect(splitPoemIntoPages("  \n\n", 3)).toEqual([]);
   });
 });

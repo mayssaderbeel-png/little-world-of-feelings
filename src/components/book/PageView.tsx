@@ -197,6 +197,32 @@ export function PageView({ side, notebook, resolve }: Props) {
         const img = resolve(p.imagePath);
         content = img ? (
           <img src={img} alt="" loading="lazy" style={{ ...fill, width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : p.body.trim() ? (
+          <Paper notebook={notebook} pageColor={s.pageColor}>
+            <div
+              lang={notebook.language}
+              style={{
+                ...fill,
+                padding: `${s.margin ?? t.margin}cqw`,
+                paddingBottom: `${Math.max(s.margin ?? t.margin, 10)}cqw`,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                direction: rtl ? "rtl" : "ltr",
+                textAlign: s.align ?? t.align,
+                color: s.textColor ?? t.textColor,
+                fontFamily: fontFamily(s.bodyFont ?? t.bodyFont, notebook.language),
+                fontSize: `${s.fontSize ?? t.fontSize}cqw`,
+                lineHeight: s.lineHeight ?? t.lineHeight,
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+                overflow: "hidden",
+              }}
+            >
+              {p.body}
+            </div>
+            <div style={{ position: "absolute", bottom: "3.5cqw", left: 0, right: 0, textAlign: "center", fontSize: "2.4cqw", color: t.accentColor }}>❦</div>
+          </Paper>
         ) : (
           <Paper notebook={notebook} pageColor={s.pageColor}>
             <div style={{ ...fill, display: "grid", placeItems: "center" }}>

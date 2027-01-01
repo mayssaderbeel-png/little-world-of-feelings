@@ -186,7 +186,7 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
               {notebook.pages.map((page, index) => (
                 <div key={page.id} className="rounded-2xl border border-border bg-background/70 p-4">
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <h3 className="font-medium">{page.kind === "poem" ? `Page ${index + 1} · Writing` : `Page ${index + 1} · Photo`}</h3>
+                    <h3 className="font-medium">{page.kind === "poem" ? `Page ${index + 1} · Writing` : `Page ${index + 1} · Writing or photo`}</h3>
                     {page.kind === "illustration" && (
                       <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-primary">
                         <ImagePlus className="size-4" />
@@ -199,7 +199,11 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
                       </label>
                     )}
                   </div>
-                  {page.kind === "poem" ? (
+                  {page.kind === "illustration" && page.imagePath && urls[page.imagePath] ? (
+                    <div className="grid min-h-40 place-items-center overflow-hidden rounded-xl border border-border bg-muted/30">
+                      <img src={urls[page.imagePath]} alt="" className="max-h-72 w-full object-contain" />
+                    </div>
+                  ) : (
                     <Textarea
                       value={page.body}
                       onChange={(e) => updatePage(page.id, { body: e.target.value })}
@@ -207,12 +211,6 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
                       dir={notebook.language === "ar" ? "rtl" : "auto"}
                       className="font-serif text-lg leading-relaxed"
                     />
-                  ) : (
-                    <div className="grid min-h-40 place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/30">
-                      {page.imagePath && urls[page.imagePath] ? (
-                        <img src={urls[page.imagePath]} alt="" className="max-h-72 w-full object-contain" />
-                      ) : <p className="px-4 text-center text-sm text-muted-foreground">Upload your own photo for this page. If you leave it empty, the page stays softly decorated.</p>}
-                    </div>
                   )}
                 </div>
               ))}

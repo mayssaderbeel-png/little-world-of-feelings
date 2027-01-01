@@ -145,10 +145,12 @@ export const createNotebook = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (error) throw new Error(`Could not create the notebook: ${error.message}`);
-    const rows = pages.flatMap((body, i) => [
-      { notebook_id: nb.id, position: i * 2, kind: "poem", body },
-      { notebook_id: nb.id, position: i * 2 + 1, kind: "illustration", body: "" },
-    ]);
+    const rows = pages.map((body, i) => ({
+      notebook_id: nb.id,
+      position: i,
+      kind: i % 2 === 0 ? "poem" : "illustration",
+      body,
+    }));
     const { error: pErr } = await context.supabase.from("notebook_pages").insert(rows);
     if (pErr) throw new Error(`Could not create the pages: ${pErr.message}`);
     return { id: nb.id };

@@ -57,7 +57,7 @@ function ReaderMissing() {
 function Reader() {
   const { slug } = Route.useParams();
   const { data: nb } = useSuspenseQuery(notebookQuery(slug));
-  const [side, setSide] = useState(0);
+  const [side, setSide] = useState(0);\n  const [bookMode, setBookMode] = useState<"auto" | "single" | "spread">("auto");
   const favorites = useFavorites();
   const sides = useMemo(() => (nb ? buildSides(nb) : []), [nb]);
   if (!nb) return <ReaderMissing />;
@@ -84,19 +84,26 @@ function Reader() {
           <Heart className="size-5" fill={isFav ? "currentColor" : "none"} />
         </button>
       </header>
-      <div className="min-h-0 flex-1 px-3 pb-4 sm:px-8">
-        <Book
-          count={sides.length}
-          rtl={nb.language === "ar"}
-          side={side}
-          onSideChange={setSide}
-          paper={nb.theme.pageColor}
-          keyboard
-          renderSide={(i) => {
-            const s = sides[i];
-            return s ? <PageView side={s} notebook={nb} resolve={imageUrl} /> : null;
-          }}
-        />
+      <div className="flex min-h-0 flex-1 flex-col px-3 pb-4 sm:px-8">
+        <div className="mb-2 flex shrink-0 justify-center gap-2 sm:hidden" aria-label="Book layout">
+          <button type="button" onClick={() => setBookMode("single")} aria-pressed={bookMode === "single"} className={`rounded-full border px-4 py-1.5 text-xs transition ${bookMode === "single" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/80 text-foreground"}`}>One page</button>
+          <button type="button" onClick={() => setBookMode("spread")} aria-pressed={bookMode === "spread"} className={`rounded-full border px-4 py-1.5 text-xs transition ${bookMode === "spread" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/80 text-foreground"}`}>Two pages</button>
+        </div>
+        <div className="min-h-0 flex-1">
+          <Book
+            count={sides.length}
+            rtl={nb.language === "ar"}
+            side={side}
+            onSideChange={setSide}
+            paper={nb.theme.pageColor}
+            mode={bookMode}
+            keyboard
+            renderSide={(i) => {
+              const s = sides[i];
+              return s ? <PageView side={s} notebook={nb} resolve={imageUrl} /> : null;
+            }}
+          />
+        </div>
       </div>
     </div>
   );
