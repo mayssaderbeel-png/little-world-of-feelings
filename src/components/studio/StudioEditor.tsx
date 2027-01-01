@@ -69,7 +69,7 @@ export function StudioEditor({ initial, initialUrls, autoStart = false, onAutoSt
         language: notebook.language,
         atmosphere: notebook.atmosphere,
         finalText: notebook.finalText,
-        coverPrompt: "",
+        coverPrompt: notebook.coverPrompt,
         coverImagePath: notebook.coverImagePath,
         theme: notebook.theme,
         pages: notebook.pages,
