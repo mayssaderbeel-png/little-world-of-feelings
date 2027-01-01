@@ -1,7 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,29 +14,32 @@ import { createNotebook } from "@/lib/studio.functions";
 
 export const Route = createFileRoute("/studio/new")({ component: NewNotebook });
 
-const AI = "__ai__";
-
 function NewNotebook() {
   const navigate = useNavigate();
   const create = useServerFn(createNotebook);
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState<Language>("en");
-  const [atmosphere, setAtmosphere] = useState(AI);
+  const [atmosphere, setAtmosphere] = useState(ATMOSPHERES[0]);
   const [custom, setCustom] = useState("");
   const [text, setText] = useState("");
   const pageCount = splitPoem(text).length;
 
   const mutation = useMutation({
-    mutationFn: (withAi: boolean) =>
+    mutationFn: () =>
       create({
-        data: { title, language, text, atmosphere: atmosphere === AI ? "" : atmosphere === "custom" ? custom.trim() : atmosphere },
-      }).then((r) => ({ ...r, withAi })),
-    onSuccess: async ({ id, withAi }) => {
-      await navigate({ to: "/studio/notebook/$id", params: { id }, search: withAi ? { auto: true } : {} });
+        data: {
+          title,
+          language,
+          text,
+          atmosphere: atmosphere === "custom" ? custom.trim() : atmosphere,
+        },
+      }),
+    onSuccess: async ({ id }) => {
+      await navigate({ to: "/studio/notebook/$id", params: { id } });
     },
     onError: (e) => toast.error(e.message),
   });
-  const ready = title.trim().length > 0 && pageCount > 0 && !mutation.isPending;
+  const ready = title.trim().length > 0 && text.trim().length > 0 && pageCount > 0 && !mutation.isPending;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -73,7 +75,6 @@ function NewNotebook() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={AI}>Let AI suggest it</SelectItem>
                 {ATMOSPHERES.map((a) => (
                   <SelectItem key={a} value={a}>
                     {a}
@@ -104,18 +105,13 @@ function NewNotebook() {
           />
           <p className="text-sm text-muted-foreground" data-testid="page-estimate">
             {pageCount === 0
-              ? "The poem will be divided into balanced pages, keeping stanzas together."
-              : `This poem will fill ${pageCount} poetry ${pageCount === 1 ? "page" : "pages"}, each followed by its illustration.`}
+              ? "Your poem will be divided into balanced pages, keeping stanzas together."
+              : `Your poem is currently estimated at ${pageCount} writing ${pageCount === 1 ? "page" : "pages"}. You can edit the text on each page next.`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Button size="lg" className="rounded-full" disabled={!ready} onClick={() => mutation.mutate(true)}>
-            <Sparkles className="size-5" /> Create with AI design & illustrations
-          </Button>
-          <Button size="lg" variant="outline" className="rounded-full" disabled={!ready} onClick={() => mutation.mutate(false)}>
-            Create and design it myself
-          </Button>
-        </div>
+        <Button size="lg" className="rounded-full" disabled={!ready} onClick={() => mutation.mutate()}>
+          Create my notebook
+        </Button>
       </div>
     </div>
   );
