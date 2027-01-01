@@ -60,6 +60,7 @@ export async function signUrls(paths: (string | null)[]): Promise<Record<string,
 }
 
 export async function storeImage(notebookId: string, bytes: Uint8Array, mime: string): Promise<{ path: string; url: string }> {
+  await ensureImageBucket();
   const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
   const path = `${notebookId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabaseAdmin.storage.from(BUCKET).upload(path, bytes, { contentType: mime, cacheControl: "31536000" });
