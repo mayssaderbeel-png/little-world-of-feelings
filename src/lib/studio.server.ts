@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { GatewayError, generateImage, streamResponse } from "@lovable.dev/ai-gateway";
+import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import type { Database } from "@/integrations/supabase/types";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
@@ -73,20 +73,6 @@ export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: strin
   const b64 = m?.[2];
   if (!mime || !b64) throw new Error("Please choose a PNG, JPG or WebP image.");
   return { bytes: decodeBase64(b64), mime };
-}
-
-export async function paintIllustration(notebookId: string, prompt: string): Promise<{ path: string; url: string }> {
-  const result = await generateImage({
-    model: "openai/gpt-image-2.5-sunburst",
-    prompt: `${prompt}\n\nVertical full-page book illustration, edge to edge. Absolutely no text, letters, words, numbers, captions, signatures, frames or watermarks anywhere in the image.`,
-    size: "1024x1536",
-    quality: "medium",
-    output_format: "jpeg",
-    output_compression: 88,
-  });
-  const b64 = result.data?.[0]?.b64_json;
-  if (!b64) throw new Error("The AI returned no image.");
-  return storeImage(notebookId, decodeBase64(b64), "image/jpeg");
 }
 
 export type DesignSuggestion = {

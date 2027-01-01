@@ -19,7 +19,6 @@ import {
   aiErrorMessage,
   assertAdmin,
   decodeDataUrl,
-  paintIllustration,
   removeImages,
   signUrls,
   storeImage,
@@ -305,23 +304,6 @@ async function attachImage(
     await removeImages([old?.cover_image_path ?? null]);
   }
 }
-
-/** Paints one AI illustration for a page (or the cover when pageId is null). */
-export const generateIllustration = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => imageTarget.extend({ prompt: z.string().trim().min(3).max(4000) }).parse(d))
-  .handler(async ({ data, context }): Promise<StudioResult<{ path: string; url: string }>> => {
-    await assertAdmin(context);
-    const { data: nb } = await context.supabase.from("notebooks").select("id").eq("id", data.notebookId).maybeSingle();
-    if (!nb) return { ok: false, error: "This notebook no longer exists." };
-    try {
-      const img = await paintIllustration(data.notebookId, data.prompt);
-      await attachImage(context.supabase, data, img.path, data.prompt);
-      return { ok: true, ...img };
-    } catch (err) {
-      return { ok: false, error: aiErrorMessage(err) };
-    }
-  });
 
 export const uploadIllustration = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
