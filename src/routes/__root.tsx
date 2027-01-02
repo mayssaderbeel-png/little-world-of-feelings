@@ -10,9 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
 import { Toaster } from "@/components/ui/sonner";
-import { lovable } from "@/integrations/lovable-client";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -78,8 +76,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   headers: () => ({ "Cache-Control": "private, no-store" }),
-  // Public navigation must not depend on the Lovable Auth session endpoint.
-  // The private studio performs its own authentication check.
+  // Public navigation must not depend on authentication.
   beforeLoad: () => ({ session: null }),
   head: () => ({
     meta: [
@@ -124,15 +121,12 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient, session } = Route.useRouteContext();
+  const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AuthSessionProvider client={lovable.auth} session={session}>
-        <Outlet />
-        <Toaster position="top-center" />
-      </AuthSessionProvider>
+      <Outlet />
+      <Toaster position="top-center" />
     </QueryClientProvider>
   );
 }
