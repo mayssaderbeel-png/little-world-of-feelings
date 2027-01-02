@@ -6,18 +6,28 @@
 // Never set ssr.external or resolve.external: the Worker has no runtime module resolution, so
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const supabaseUrl = "https://bhjxuvoygobxzejmbyyv.supabase.co";
+const supabasePublishableKey = "sb_publishable_50CbJzaJuXXdPp7MoUdZUQ_CLSoEq5i";
+
 export default defineConfig({
+  // The browser bundle needs these public values at build time. Wrangler vars alone
+  // are only available to the Worker runtime and are not exposed to browser JavaScript.
+  vite: {
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabaseUrl),
+      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(supabasePublishableKey),
+    },
+  },
   // Keep the Supabase public runtime configuration in Nitro's generated Wrangler config.
   // These are public project settings, not service-role credentials.
   nitro: {
     cloudflare: {
       wrangler: {
         vars: {
-          SUPABASE_URL: "https://bhjxuvoygobxzejmbyyv.supabase.co",
-          SUPABASE_PUBLISHABLE_KEY: "sb_publishable_50CbJzaJuXXdPp7MoUdZUQ_CLSoEq5i",
+          SUPABASE_URL: supabaseUrl,
+          SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,
         },
       },
     },
