@@ -1,12 +1,13 @@
-import { ManageAccountButton, SignInButton, SignOutButton } from "@lovable.dev/lovable-auth-js";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { Bow } from "@/components/site/Ornaments";
 import { Button } from "@/components/ui/button";
-import { lovable } from "@/integrations/lovable-client";
+import { supabase } from "@/integrations/supabase/client";
 import { getStudioAccess } from "@/lib/studio.functions";
+import { provisionStudioInvitation } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/studio")({
   validateSearch: (search: Record<string, unknown>): { error?: string; error_description?: string } => {
@@ -48,80 +49,113 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function StudioLayout() {
-  const router = useRouter();
   const search = Route.useSearch();
-  const { data: session, isPending } = lovable.auth.useSession();
+  const [session, setSession] = useState<Session | null>(null);
+  const [isPending, setIsPending] = useState(true);
+  const [signInPending, setSignInPending] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const checkAccess = useServerFn(getStudioAccess);
+  const provisionInvitation = useServerFn(provisionStudioInvitation);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setSession(data.session);
+      if (error) setAuthError(error.message);
+      setIsPending(false);
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setAuthError(error instanceof Error ? error.message : "Could not read your sign-in session.");
+      setIsPending(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setIsPending(false);
+      setAuthError(null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const access = useQuery({
     queryKey: ["studio-access", session?.user.id],
-    queryFn: () => checkAccess(),
+    queryFn: async () => {
+      await provisionInvitation();
+      return checkAccess();
+    },
     enabled: !!session,
+    retry: false,
   });
+
+  const signInWithGoogle = async () => {
+    setSignInPending(true);
+    setAuthError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/studio` },
+    });
+    if (error) {
+      setAuthError(error.message);
+      setSignInPending(false);
+    }
+  };
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) setAuthError(error.message);
+    setSession(null);
+  };
 
   if (!session) {
     if (isPending) return <Gate title="Opening the door…">{null}</Gate>;
     return (
       <Gate title="This room is private. Sign in to write, illustrate and publish your notebooks.">
-        {search.error && (
+        {(search.error || authError) && (
           <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            Sign-in did not complete. {search.error_description ?? "Please try again with the email that owns this studio."}
+            Sign-in did not complete. {authError ?? search.error_description ?? "Please try again with the Google account invited to this studio."}
           </p>
         )}
-        <SignInButton
-          callbackURL="/studio"
-          errorCallbackURL="/studio"
-          locale="en"
-          onSignedIn={() => {
-            void router.invalidate();
-          }}
-          render={(props, { pending, error }) => (
-            <>
-              <Button {...props} size="lg" className="rounded-full px-10">
-                {pending ? "Opening…" : "Sign in"}
-              </Button>
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error.message}
-                </p>
-              )}
-            </>
-          )}
-        />
+        <Button onClick={() => void signInWithGoogle()} disabled={signInPending} size="lg" className="rounded-full px-10">
+          {signInPending ? "Opening…" : "Continue with Google"}
+        </Button>
       </Gate>
     );
   }
 
-  const signOut = (
-    <SignOutButton
-      callbackURL="/"
-      onSignedOut={() => {
-        void router.invalidate();
-      }}
-    >
-      <Button variant="outline" size="sm" className="rounded-full">
-        Sign out
-      </Button>
-    </SignOutButton>
+  const signOutButton = (
+    <Button onClick={() => void signOut()} variant="outline" size="sm" className="rounded-full">
+      Sign out
+    </Button>
   );
 
   if (access.isPending) return <Gate title="Opening the door…">{null}</Gate>;
   if (access.isError) {
     return (
       <Gate title="The studio could not be opened just now.">
+        <p role="alert" className="text-sm text-destructive">
+          {access.error instanceof Error ? access.error.message : "Please try again."}
+        </p>
         <Button onClick={() => void access.refetch()} className="rounded-full">
           Try again
         </Button>
-        {signOut}
+        {signOutButton}
       </Gate>
     );
   }
   if (!access.data.isAdmin) {
     return (
-      <Gate title={`This studio belongs to its author only. You are signed in as ${session.user.email ?? session.user.name ?? "another account"}.`}>
-        {signOut}
+      <Gate title={`This studio belongs to its author only. You are signed in as ${session.user.email ?? "another account"}.`}>
+        {signOutButton}
       </Gate>
     );
   }
+
+  const displayName = session.user.user_metadata?.["full_name"] ?? session.user.email ?? "Signed in";
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -146,14 +180,9 @@ function StudioLayout() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden max-w-40 truncate text-sm text-muted-foreground md:inline">
-              {session.user.name ?? session.user.email ?? "Signed in"}
+              {displayName}
             </span>
-            <ManageAccountButton>
-              <Button variant="ghost" size="sm" className="hidden rounded-full sm:inline-flex">
-                Account
-              </Button>
-            </ManageAccountButton>
-            {signOut}
+            {signOutButton}
           </div>
         </div>
       </header>
