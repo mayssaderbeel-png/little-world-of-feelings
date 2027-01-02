@@ -7,10 +7,17 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 export const provisionStudioInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ isInvited: boolean }> => {
-    const email = typeof context.claims.email === "string"
-      ? context.claims.email.trim().toLowerCase()
+    // Supabase access tokens do not consistently include email_verified as a JWT claim.
+    // Verify the account through the trusted Auth Admin API instead.
+    const { data: authUser, error: authUserError } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (authUserError || !authUser.user) {
+      console.error("Could not verify studio account", authUserError?.message);
+      throw new Error("Could not verify your Google account.");
+    }
+    const email = typeof authUser.user.email === "string"
+      ? authUser.user.email.trim().toLowerCase()
       : "";
-    if (!email || context.claims.email_verified !== true) {
+    if (!email || !authUser.user.email_confirmed_at) {
       return { isInvited: false };
     }
 
