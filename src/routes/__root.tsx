@@ -12,7 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
 import { Toaster } from "@/components/ui/sonner";
-import { loadSession } from "@/integrations/auth/session";
 import { lovable } from "@/integrations/lovable-client";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -79,7 +78,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   headers: () => ({ "Cache-Control": "private, no-store" }),
-  beforeLoad: async () => ({ session: await loadSession() }),
+  // Public navigation must not depend on the Lovable Auth session endpoint.
+  // The private studio performs its own authentication check.
+  beforeLoad: () => ({ session: null }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
