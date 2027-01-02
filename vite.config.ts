@@ -10,6 +10,18 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Keep the Supabase public runtime configuration in Nitro's generated Wrangler config.
+  // These are public project settings, not service-role credentials.
+  nitro: {
+    cloudflare: {
+      wrangler: {
+        vars: {
+          SUPABASE_URL: "https://bhjxuvoygobxzejmbyyv.supabase.co",
+          SUPABASE_PUBLISHABLE_KEY: "sb_publishable_50CbJzaJuXXdPp7MoUdZUQ_CLSoEq5i",
+        },
+      },
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
