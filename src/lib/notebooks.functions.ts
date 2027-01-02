@@ -11,7 +11,10 @@ export const listPublishedNotebooks = createServerFn({ method: "GET" }).handler(
     .eq("status", "published")
     .order("published_at", { ascending: false })
     .order("id");
-  if (error) throw new Error("Could not load the library");
+  if (error) {
+    console.error("[Library] Supabase query failed:", error.message, error.code, error.details);
+    throw new Error("Could not load the library");
+  }
   return data.map(mapNotebook);
 });
 
